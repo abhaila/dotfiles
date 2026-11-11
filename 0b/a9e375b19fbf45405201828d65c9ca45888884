@@ -1,0 +1,46 @@
+mise.toml.example
+  s_8ff293d9b3b4bc::t_1fd8d6ce94546f 1-7
+gitconfig.local.example
+  s_8ff293d9b3b4bc::t_7dda9c10a088ad 1-9
+aliases
+  s_8ff293d9b3b4bc::t_dfb00d2c2d0002 3,6
+Brewfile
+  s_8ff293d9b3b4bc::t_02c25739702f93 1-61,63-84
+  s_8ff293d9b3b4bc::t_a7803886475edb 62
+install.sh
+  s_8ff293d9b3b4bc::t_040a3d19d86a90 1-28,30-36,39-47,49-57,59-62,64-66,69-77,79-80,82-85,88-98,100
+claude/settings.example.json
+  s_8ff293d9b3b4bc::t_143baa7d54b381 1-35
+zshrc
+  s_8ff293d9b3b4bc::t_92e55f1d6a866c 1-6,9-13,15-18,20-25,27-28,30-31,33,36-51
+README.md
+  s_8ff293d9b3b4bc::t_f4f0e0208f6de1 1,3-4,6-68
+secrets.env.tpl.example
+  s_8ff293d9b3b4bc::t_174b25f33217c0 1-7
+gitconfig
+  s_8ff293d9b3b4bc::t_0ead5268af0ee1 14,26-27,39-50
+claude/CLAUDE.md
+  s_8ff293d9b3b4bc::t_2beff51a956abe 1-62
+claude/RTK.md
+  s_8ff293d9b3b4bc::t_c008a9289890de 1-29
+claude/hooks/cap-bash-output
+  s_8ff293d9b3b4bc::t_15f079f93f2738 1-203
+claude/hooks/shaping-ripple.sh
+  s_8ff293d9b3b4bc::t_31a6b8be3acfeb 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0ba9e375b19fbf45405201828d65c9ca45888884",
+  "prompts": {},
+  "sessions": {
+    "s_8ff293d9b3b4bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a46ea20c-8fed-4e87-a63d-a7e340821178",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "areeb.bhaila <areeb.bhaila@gmail.com>"
+    }
+  }
+}
