@@ -11,7 +11,7 @@
 
 [core]
   pager = less -FRSX
-	editor = '/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl' -n -w
+  editor = vim
 
 [alias]
   co = checkout
@@ -23,17 +23,11 @@
   dt  = difftool
   stat = !git --no-pager diff --stat
 
-  # Clean merged branches
-  sweep = !git branch --merged master | grep -v 'master$' | xargs git branch -d && git remote prune origin
+  # Delete the local branches that are merged into the default branch
+  sweep = "!f() { b=$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's@^origin/@@'); b=${b:-master}; git branch --merged \"$b\" | grep -vE \"^[*+]|^ *$b$\" | xargs -n 1 git branch -d; git remote prune origin; }; f"
 
   # http://www.jukie.net/bart/blog/pimping-out-git-log
   lg = log --graph --all --pretty=format:'%Cred%h%Creset - %s %Cgreen(%cr) %C(bold blue)%an%Creset %C(yellow)%d%Creset'
-
-  # Serve local repo. http://coderwall.com/p/eybtga
-  # Then other can access via `git clone git://#{YOUR_IP_ADDRESS}/
-  serve = !git daemon --reuseaddr --verbose  --base-path=. --export-all ./.git
-
-  m = checkout master
 
   # Removes a file from the index
   unstage = reset HEAD --
@@ -42,10 +36,15 @@
   autocorrect = 1
 
 [push]
-	default = simple
+  default = simple
+  autoSetupRemote = true
 
-[branch "master"]
-  mergeoptions = --no-edit
-[user]
-	email = areeb.bhaila@gmail.com
-	name = areeb.bhaila
+[init]
+  defaultBranch = main
+
+# Identity, credential helpers and other machine-specific settings.
+# install.sh makes this file from gitconfig.local.example.
+# Tools that run `git config --global` write below this line. Move those
+# entries to ~/.gitconfig.local before you commit.
+[include]
+  path = ~/.gitconfig.local

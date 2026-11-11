@@ -1,0 +1,7 @@
+# Global mise config. install.sh copies this file to ~/.config/mise/config.toml
+# if that file does not exist. A project mise.toml overrides these versions.
+[tools]
+java = "temurin-21"
+node = "24"
+python = "3.14"
+uv = "latest"

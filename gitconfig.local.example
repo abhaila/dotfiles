@@ -1,0 +1,9 @@
+# Copy this file to ~/.gitconfig.local and set the values for this machine.
+# install.sh does the copy if ~/.gitconfig.local does not exist.
+[user]
+	name = YOUR NAME
+	email = YOUR_WORK_EMAIL
+
+# Optional: use a different editor for commit messages.
+# [core]
+# 	editor = cursor --wait

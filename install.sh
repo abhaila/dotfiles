@@ -1,65 +1,100 @@
-backup() {
-  target=$1
-  if [ -e "$target" ]; then           # Does the config file already exist?
-    if [ ! -L "$target" ]; then       # as a pure file?
-      mv "$target" "$target.backup"   # Then backup it
-      echo "-----> Moved your old $target config file to $target.backup"
-    fi
-  fi
-}
-
 #!/bin/zsh
-for name in *; do
-  if [ ! -d "$name" ]; then
-    target="$HOME/.$name"
-    if [[ ! "$name" =~ '\.sh$' ]] && [ "$name" != 'README.md' ] && [[ ! "$name" =~ '\.sublime-settings$' ]]; then
-      backup $target
+# Set up a new Mac from this repo. It is safe to run this script again.
+#
+#   ./install.sh            Link the config files and install the tools.
+#   ./install.sh --links    Link the config files only.
+#   ./install.sh --dry-run  Show each step. Change nothing.
 
-      if [ ! -e "$target" ]; then
-        echo "-----> Symlinking your new $target"
-        ln -s "$PWD/$name" "$target"
-      fi
-    fi
-  fi
+set -e
+
+DOTFILES="${0:A:h}"
+MODE="all"
+DRY=""
+for arg in "$@"; do
+  case "$arg" in
+    --links) MODE="links" ;;
+    --dry-run) DRY="1" ;;
+    *) echo "Unknown option: $arg"; exit 1 ;;
+  esac
 done
 
-REGULAR="\\033[0;39m"
-YELLOW="\\033[1;33m"
-GREEN="\\033[1;32m"
+say() { echo "-----> $1"; }
+run() { if [ -n "$DRY" ]; then echo "       (dry run) $*"; else "$@"; fi; }
 
-# zsh plugins
-CURRENT_DIR=`pwd`
-ZSH_PLUGINS_DIR="$HOME/.oh-my-zsh/custom/plugins"
-mkdir -p "$ZSH_PLUGINS_DIR" && cd "$ZSH_PLUGINS_DIR"
-if [ ! -d "$ZSH_PLUGINS_DIR/zsh-syntax-highlighting" ]; then
-  echo "-----> Installing zsh plugin 'zsh-syntax-highlighting'..."
-  git clone git://github.com/zsh-users/zsh-syntax-highlighting.git
+# Link $1 (a file in the repo) to $2. Move an existing file to $2.backup first.
+link() {
+  local source="$DOTFILES/$1" target="$2"
+  if [ -L "$target" ] && [ "$(readlink "$target")" = "$source" ]; then
+    return
+  fi
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    say "Move $target to $target.backup"
+    run mv "$target" "$target.backup"
+  fi
+  say "Link $target"
+  run mkdir -p "${target:h}"
+  run ln -s "$source" "$target"
+}
+
+# Copy $1 (a file in the repo) to $2 only if $2 does not exist.
+seed() {
+  local source="$DOTFILES/$1" target="$2"
+  [ -e "$target" ] && return
+  say "Make $target from $1. Edit this file."
+  run mkdir -p "${target:h}"
+  run cp "$source" "$target"
+  run chmod 600 "$target"
+}
+
+# 1. Config files
+link zshrc "$HOME/.zshrc"
+link gitconfig "$HOME/.gitconfig"
+link aliases "$HOME/.aliases"
+link vimrc "$HOME/.vimrc"
+link claude/CLAUDE.md "$HOME/.claude/CLAUDE.md"
+link claude/RTK.md "$HOME/.claude/RTK.md"
+link claude/hooks/cap-bash-output "$HOME/.claude/hooks/cap-bash-output"
+link claude/hooks/shaping-ripple.sh "$HOME/.claude/hooks/shaping-ripple.sh"
+
+seed gitconfig.local.example "$HOME/.gitconfig.local"
+seed secrets.env.tpl.example "$HOME/.config/secrets.env.tpl"
+seed mise.toml.example "$HOME/.config/mise/config.toml"
+seed claude/settings.example.json "$HOME/.claude/settings.json"
+
+if [ "$MODE" = "links" ]; then
+  say "Links are complete."
+  exit 0
 fi
-cd "$CURRENT_DIR"
 
-setopt nocasematch
-if [[ ! `uname` =~ "darwin" ]]; then
-  git config --global core.editor "subl -n -w $@ >/dev/null 2>&1"
-  echo 'export BUNDLER_EDITOR="subl $@ >/dev/null 2>&1 -a"' >> zshrc
-else
-  git config --global core.editor "'/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl' -n -w"
-  bundler_editor="'/Applications/Sublime Text.app/Contents/SharedSupport/bin/subl'"
-  echo "export BUNDLER_EDITOR=\"${bundler_editor} -a\"" >> zshrc
+# 2. Homebrew and the packages in the Brewfile
+if ! command -v brew > /dev/null; then
+  if [ -x /opt/homebrew/bin/brew ]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  else
+    echo "Homebrew is not installed. Install it from https://brew.sh, then run this script again."
+    echo "On a managed laptop, ask IT if Homebrew is permitted."
+    exit 1
+  fi
+fi
+say "Install the Homebrew packages"
+run brew bundle --file="$DOTFILES/Brewfile" || say "Some packages did not install. Read the output above."
+
+# 3. oh-my-zsh
+if [ ! -d "$HOME/.oh-my-zsh" ]; then
+  say "Install oh-my-zsh"
+  run git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
 fi
 
-# Sublime Text
-if [[ ! `uname` =~ "darwin" ]]; then
-  SUBL_PATH=~/.config/sublime-text-3
-else
-  SUBL_PATH=~/Library/Application\ Support/Sublime\ Text\ 3
+# 4. Runtimes
+if command -v mise > /dev/null; then
+  say "Install the runtimes with mise"
+  run mise install
 fi
-mkdir -p $SUBL_PATH/Packages/User $SUBL_PATH/Installed\ Packages
-backup "$SUBL_PATH/Packages/User/Preferences.sublime-settings"
-curl -k https://sublime.wbond.net/Package%20Control.sublime-package > $SUBL_PATH/Installed\ Packages/Package\ Control.sublime-package
-ln -s $PWD/Preferences.sublime-settings $SUBL_PATH/Packages/User/Preferences.sublime-settings
-ln -s $PWD/Package\ Control.sublime-settings $SUBL_PATH/Packages/User/Package\ Control.sublime-settings
-ln -s $PWD/SublimeLinter.sublime-settings $SUBL_PATH/Packages/User/SublimeLinter.sublime-settings
 
-zsh ~/.zshrc
+# 5. Global npm packages
+if command -v npm > /dev/null; then
+  say "Install the global npm packages"
+  run npm install --global pnpm vercel
+fi
 
-echo "👌  Carry on with git setup!"
+say "The automatic steps are complete. Do the manual steps in README.md."
